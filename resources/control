@@ -1,0 +1,8 @@
+Package: com.conolo.fakeversion
+Name: FakeVersion
+Version: 1.1.0
+Architecture: iphoneos-arm64
+Maintainer: FakeVersion reconstruction <suixincrazy@users.noreply.github.com>
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
+Description: Reconstructed app version compatibility and update prompt handling for iOS.
