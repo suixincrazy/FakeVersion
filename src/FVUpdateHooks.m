@@ -78,7 +78,7 @@ static IMP Handler(UpdateAction action) {
         case False1: return imp_implementationWithBlock(^BOOL(id object, id a) { return NO; });
         case Continue1:
             return imp_implementationWithBlock(^(id object, id message, id completion) {
-                if (completion) ((void (^)(NSInteger))completion(1);
+                if (completion) ((void (^)(NSInteger))completion)(1);
             });
     }
 }

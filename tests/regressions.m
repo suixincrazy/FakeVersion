@@ -228,7 +228,7 @@ static void metadata(void) {
             @"https://api.example.invalid/passport/auth/one_login/",
             @"https://api.example.invalid/passport/auth/share_login?app_version=37.9.0",
             @"/passport/user/login?version_name=37.9.0",
-            @"HTTPS://API.EXAMPLE.INVALID/passport/user/login/?vc=379042"])) {
+            @"HTTPS://API.EXAMPLE.INVALID/passport/user/login/?vc=379042"]) {
         NSCAssert(FVRouteForURL(login) == FVRouteLogin, @"Login path");
     }
     NSString *loginQuery = @"https://api.example.invalid/passport/user/login/?app_version=37.9.0&vc=379042#keep";
@@ -322,7 +322,7 @@ static void accounts(void) {
     [IESAccountNetwork requestJSONWithMethod:@"POST" URLString:inputURL parameters:inputParams headers:inputHeaders
         extraGetParams:nil needHandlePictureVerify:YES completion:^(id value, BOOL handled) {}];
     NSCAssert(accountParameters == inputParams && accountHeaders == inputHeaders && accountURL == inputURL &&
-              [serializedRequest valueForHTTPHeaderField:@"X-TT-App-Version"] == @"37.9.0",
+              [[serializedRequest valueForHTTPHeaderField:@"X-TT-App-Version"] isEqual:@"37.9.0"],
               @"A target-version host keeps account requests untouched");
 }
 
