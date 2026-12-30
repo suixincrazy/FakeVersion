@@ -88,11 +88,11 @@ static BOOL throwOnAccountRequest;
 @end
 @implementation IESAccountNetworkCommonParams
 + (NSDictionary *)commonParams {
-    return @{@"version_code": @"379042", @"version_name": @"37.9.0"};
+    return @{@"version_code": @"391014", @"version_name": @"39.1.0"};
 }
 + (NSDictionary *)saasInternalCommonParams {
-    return @{@"version_code": @"379042", @"version_name": @"37.9.0",
-             @"app_version": @"37.9.0", @"update_version_code": @379000};
+    return @{@"version_code": @"391014", @"version_name": @"39.1.0",
+             @"app_version": @"39.1.0", @"update_version_code": @391000};
 }
 @end
 
