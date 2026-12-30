@@ -11,9 +11,10 @@ def main():
         binary = Path(directory) / "regressions"
         subprocess.run([
             "xcrun", "--sdk", "macosx", "clang", "-fobjc-arc", "-fblocks", "-Wall", "-Wextra",
-            "-Werror", "-Wno-unused-parameter", "-I", str(ROOT / "src"),
+            "-Werror", "-Wno-unused-parameter", "-DFV_TESTING", "-I", str(ROOT / "src"),
             str(ROOT / "tests/regressions.m"), str(ROOT / "src/FVVersion.m"),
-            str(ROOT / "src/FVRuntime.m"), str(ROOT / "src/FVUpdateHooks.m"),
+            str(ROOT / "src/FVRuntime.m"), str(ROOT / "src/FVVersionHooks.m"),
+            str(ROOT / "src/FVUpdateHooks.m"),
             "-framework", "Foundation", "-lobjc", "-o", str(binary),
         ], check=True)
         subprocess.run([str(binary)], check=True)

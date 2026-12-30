@@ -3,7 +3,7 @@
 
 typedef NS_ENUM(unsigned char, UpdateAction) {
     Ignore0, Ignore1, Ignore2, Ignore3, Ignore5, False0, Zero0, False5, Nil0, Nil1,
-    Prepare, Close, Complete, Badge, Launch, Dismiss,
+    Prepare, Close, Complete, Badge, Launch, Dismiss, Continue1, False1,
 };
 
 typedef struct {
@@ -20,10 +20,11 @@ static const char *Signature(UpdateAction action) {
     switch (action) {
         case Ignore0: case Dismiss: return "v";
         case Ignore1: return "v@";
-        case Ignore2: return "v@@";
+        case Ignore2: case Continue1: return "v@@";
         case Ignore3: return "v@@@";
         case Ignore5: return "v@@@@@";
         case False0: return "B";
+        case False1: return "B@";
         case Zero0: return "z";
         case False5: return "B@@@@@";
         case Nil0: case Launch: return "@";
@@ -74,6 +75,11 @@ static IMP Handler(UpdateAction action) {
                 Finish dismiss = ((Finish (*)(id, SEL))objc_msgSend)(object, getter);
                 if (dismiss) dismiss();
             });
+        case False1: return imp_implementationWithBlock(^BOOL(id object, id a) { return NO; });
+        case Continue1:
+            return imp_implementationWithBlock(^(id object, id message, id completion) {
+                if (completion) ((void (^)(NSInteger))completion(1);
+            });
     }
 }
 
@@ -109,7 +115,7 @@ void FVInstallUpdateHooks(void) {
         {"AWEVersionUpdateManager", NO, "badgeModule", Nil0},
         {"AWEVersionUpdateWorkflow", NO, "startVersionUpdateWorkflow:completion:", Complete},
         {"AWEVersionUpdateWorkflow", NO, "openAppStore", Ignore0},
-        {"AWEVersionUpdateNetworkModule", NO, "checkNewVersionResult", Nil0},
+        {"AWEVersionUpdateNetworkModule", NO, "checkNewVersionResult", Zero0},
         {"AWEVersionUpdateNetworkModule", NO, "checkNewVersionWithBody:completion:", Ignore2},
         {"AWEVersionUpdateNetworkModule", NO, "fetchLatestVersionInfoWithBody:completion:", Ignore2},
         {"AWEVersionUpdateNetworkModule", NO, "p_handleResponse:", Ignore1},
@@ -128,7 +134,8 @@ void FVInstallUpdateHooks(void) {
         {"AWETeenVersionUpdateManager", NO, "showWithCloseCallback:", Close},
         {"AWEAccountForceUpgradeManager", YES, "shouldShowUpgradeAPPPanel", False0},
         {"AWEAccountForceUpgradeManager", NO, "showUpgradeAPPPanelWithMessage:", Ignore1},
-        {"AWEAccountForceUpgradeManager", NO, "showUpgradeAPPPanelWithMessage:completion:", Ignore2},
+        {"AWEAccountForceUpgradeManager", NO, "showUpgradeAPPPanelWithMessage:completion:", Continue1},
+        {"AWEUserContextManager", NO, "showUpgradeAPPMessage:", False1},
         {"AWEAccountForceUpgradeManager", NO, "showIdentityUpgradeAPPPanelWithTitle:message:confirmTitle:cancelTitle:completion:", False5},
         {"AWEAccountForceUpgradeManager", NO, "showIdentityUpgradeAPPPanelWithTitle:message:confirmTitle:cancelTitle:onViewController:", Ignore5},
     };

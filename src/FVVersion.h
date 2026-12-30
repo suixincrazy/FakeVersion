@@ -9,6 +9,7 @@ typedef NS_ENUM(NSUInteger, FVRoute) {
     FVRouteUnchanged,
     FVRouteFeed,
     FVRouteUpdate,
+    FVRouteLogin,
 };
 
 @interface FVVersion : NSObject

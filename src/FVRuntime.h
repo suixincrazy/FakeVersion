@@ -8,3 +8,7 @@ BOOL FVHook(const char *className, BOOL classMethod, const char *methodName,
 BOOL FVHasSignature(Method method, const char *signature);
 void FVInstallVersionHooks(void);
 void FVInstallUpdateHooks(void);
+
+#ifdef FV_TESTING
+void FVSetHostVersionForTesting(NSString *version, NSString *build);
+#endif

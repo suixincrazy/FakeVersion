@@ -4,8 +4,19 @@
 #import <objc/message.h>
 
 static _Thread_local unsigned versionDepth;
+static _Thread_local unsigned loginDepth;
+
+#ifdef FV_TESTING
+static FVVersion *testHost;
+void FVSetHostVersionForTesting(NSString *version, NSString *build) {
+    testHost = [[FVVersion alloc] initWithVersion:version build:build];
+}
+#endif
 
 static FVVersion *HostVersion(void) {
+#ifdef FV_TESTING
+    if (testHost) return testHost;
+#endif
     static FVVersion *host;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -31,7 +42,7 @@ static id RequestURL(id request) {
 }
 
 static BOOL Scoped(id url) {
-    return FVRouteForURL(url) != FVRouteUnchanged && HostVersion().active;
+    return (FVRouteForURL(url) != FVRouteUnchanged || loginDepth) && HostVersion().active;
 }
 
 static id Invoke(BOOL scoped, id (^body)(void)) {
@@ -65,7 +76,7 @@ static id FinishRequest(BOOL scoped, id (^body)(void)) {
 
 typedef NS_ENUM(unsigned char, VersionHook) {
     Params0, Value0, Agent0, ParamsURL, ParamsModel, HeadersModel, JSONModel,
-    RequestModel, RequestPlain, RequestHeaders, RequestFlag, RequestFilter,
+    RequestModel, RequestPlain, RequestHeaders, RequestFlag, RequestFilter, LoginJSON,
 };
 
 typedef struct {
@@ -179,6 +190,29 @@ static void Install(Binding binding) {
             });
             break;
         }
+        case LoginJSON:
+            FVHook(cls, c, sel, "v@@@@@B@", ^IMP(IMP original, SEL s) {
+                typedef void (*Call)(id, SEL, id, id, id, id, id, BOOL, id);
+                return imp_implementationWithBlock(^(id object, id method, id url, id params,
+                                                      id headers, id extra, BOOL picture, id completion) {
+                    if (FVRouteForURL(url) != FVRouteLogin || !HostVersion().active) {
+                        ((Call)original)(object, s, method, url, params, headers, extra, picture, completion);
+                        return;
+                    }
+                    id u = [HostVersion() URL:url];
+                    id p = [HostVersion() parameters:params];
+                    id h = [HostVersion() headers:headers];
+                    ++versionDepth;
+                    ++loginDepth;
+                    @try {
+                        ((Call)original)(object, s, method, u, p, h, extra, picture, completion);
+                    } @finally {
+                        --loginDepth;
+                        --versionDepth;
+                    }
+                });
+            });
+            break;
     }
 }
 
@@ -203,6 +237,7 @@ void FVInstallVersionHooks(void) {
         {"TTInstallUtil", YES, "commonURLParameters", Params0},
         {"IESAccountNetworkCommonParams", YES, "commonParams", Params0},
         {"IESAccountNetworkCommonParams", YES, "saasInternalCommonParams", Params0},
+        {"IESAccountNetwork", YES, "requestJSONWithMethod:URLString:parameters:headers:extraGetParams:needHandlePictureVerify:completion:", LoginJSON},
         {"TTNetworkManager", NO, "commonParams", Params0},
         {"TTNetworkManager", NO, "userAgent", Agent0},
         {"TTNetworkManagerChromium", NO, "defaultUserAgentString", Agent0},
@@ -220,6 +255,9 @@ void FVInstallVersionHooks(void) {
         {"TTHTTPRequestSerializerBase", NO, "URLRequestWithURL:params:method:constructingBodyBlock:commonParams:", RequestPlain},
         {"TTHTTPRequestSerializerBase", NO, "URLRequestWithURL:headerField:params:method:constructingBodyBlock:commonParams:bypassXWwwFormUrlencoded:", RequestFlag},
         {"TTHTTPRequestSerializerBase", NO, "URLRequestWithURL:headerField:params:method:constructingBodyBlock:commonParams:", RequestHeaders},
+        {"TTAccountHTTPRequestSerializer", NO, "URLRequestWithRequestModel:commonParams:", RequestModel},
+        {"TTAccountHTTPRequestSerializer", NO, "URLRequestWithURL:params:method:constructingBodyBlock:commonParams:", RequestPlain},
+        {"TTAccountHTTPRequestSerializer", NO, "URLRequestWithURL:headerField:params:method:constructingBodyBlock:commonParams:", RequestHeaders},
         {"AWENetworkRequestSerializer", NO, "URLRequestWithURL:headerField:params:method:constructingBodyBlock:commonParams:", RequestHeaders},
         {"AWENetworkRequestSerializer", NO, "URLRequestWithURL:params:method:constructingBodyBlock:commonParams:", RequestPlain},
         {"AWENetworkRequestSerializer", NO, "URLRequestWithRequestModel:commonParams:", RequestModel},

@@ -1,4 +1,5 @@
 #import "FVVersion.h"
+#import <dispatch/dispatch.h>
 
 NSString *const FVTargetVersion = @"41.7.0";
 NSString *const FVTargetBuild = @"417015";
@@ -32,6 +33,48 @@ static BOOL ContainsAny(NSString *value, NSArray<NSString *> *patterns) {
     return NO;
 }
 
+static NSString *LoginPath(id value) {
+    NSString *url = URLString(value);
+    if (url.length == 0) return nil;
+    NSRange query = [url rangeOfString:@"?"];
+    NSRange fragment = [url rangeOfString:@"#"];
+    NSUInteger end = MIN(query.location, fragment.location);
+    if (end == NSNotFound) end = url.length;
+
+    NSRange scheme = [url rangeOfString:@"://" options:0 range:NSMakeRange(0, end)];
+    NSUInteger pathStart = 0;
+    if (scheme.location != NSNotFound) {
+        NSString *name = [url substringToIndex:scheme.location].lowercaseString;
+        if (![name isEqualToString:@"http"] && ![name isEqualToString:@"https"]) return nil;
+        NSUInteger authority = NSMaxRange(scheme);
+        if (authority >= end) return nil;
+        NSRange slash = [url rangeOfString:@"/" options:0 range:NSMakeRange(authority, end - authority)];
+        if (slash.location == NSNotFound || slash.location == authority) return nil;
+        pathStart = slash.location;
+    } else if (![url hasPrefix:@"/"]) {
+        return nil;
+    }
+    if (pathStart >= end) return nil;
+    NSMutableString *path = [[url substringWithRange:NSMakeRange(pathStart, end - pathStart)] mutableCopy];
+    if (path.length > 1 && [path hasSuffix:@"/"]) [path deleteCharactersInRange:NSMakeRange(path.length - 1, 1)];
+    return path.lowercaseString;
+}
+
+static BOOL IsLoginEndpoint(id value) {
+    NSString *path = LoginPath(value);
+    if (path.length == 0) return NO;
+    static NSArray<NSString *> *paths;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        paths = @[@"/passport/user/login", @"/passport/mobile/login",
+                  @"/passport/mobile/sms_login", @"/passport/auth/login",
+                  @"/passport/upsms/login", @"/passport/email/quick_login",
+                  @"/passport/mobile/bind_login", @"/passport/auth/validate_mobile_login",
+                  @"/passport/auth/one_login", @"/passport/auth/share_login"];
+    });
+    return [paths containsObject:path];
+}
+
 FVRoute FVRouteForURL(id value) {
     NSString *url = URLString(value);
     if (url.length == 0) return FVRouteUnchanged;
@@ -55,6 +98,7 @@ FVRoute FVRouteForURL(id value) {
             @"/aweme/v1/aweme/post", @"/aweme/v1/aweme/favorite", @"/aweme/v1/hot/feed",
             @"/aweme/v1/hot/search", @"/aweme/v1/comment/list"])) return FVRouteFeed;
 
+    if (IsLoginEndpoint(url)) return FVRouteLogin;
     return ContainsAny(prefix, @[@"/service/2/app_alert_check", @"/aweme/v1/check/in",
                                  @"/check_version"]) ? FVRouteUpdate : FVRouteUnchanged;
 }
