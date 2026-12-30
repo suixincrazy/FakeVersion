@@ -24,8 +24,9 @@ jobs:
       - name: Build and verify the rootless package
         run: |
           python3 tools/package.py
+          cp build/FakeVersion.dylib dist/FakeVersion.dylib
           python3 tools/verify.py dist/fakeversion_*_iphoneos-arm64.deb
-          (cd dist && shasum -a 256 *.deb > SHA256SUMS)
+          (cd dist && shasum -a 256 FakeVersion.dylib fakeversion_*_iphoneos-arm64.deb > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: fakeversion-rootless
