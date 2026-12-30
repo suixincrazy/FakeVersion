@@ -131,9 +131,9 @@ static BOOL throwOnAccountRequest;
     return request;
 }
 - (void)commonHandleWithRequest:(NSMutableURLRequest *)request {
-    [request setValue:@"37.9.0" forHTTPHeaderField:@"X-TT-App-Version"];
-    [request setValue:@"379042" forHTTPHeaderField:@"X-TT-Version-Code"];
-    [request setValue:@"Aweme/37.9.0" forHTTPHeaderField:@"User-Agent"];
+    [request setValue:@"39.1.0" forHTTPHeaderField:@"X-TT-App-Version"];
+    [request setValue:@"391014" forHTTPHeaderField:@"X-TT-Version-Code"];
+    [request setValue:@"Aweme/39.1.0" forHTTPHeaderField:@"User-Agent"];
 }
 @end
 
@@ -322,7 +322,7 @@ static void accounts(void) {
     [IESAccountNetwork requestJSONWithMethod:@"POST" URLString:inputURL parameters:inputParams headers:inputHeaders
         extraGetParams:nil needHandlePictureVerify:YES completion:^(id value, BOOL handled) {}];
     NSCAssert(accountParameters == inputParams && accountHeaders == inputHeaders && accountURL == inputURL &&
-              [[serializedRequest valueForHTTPHeaderField:@"X-TT-App-Version"] isEqual:@"37.9.0"],
+              [[serializedRequest valueForHTTPHeaderField:@"X-TT-App-Version"] isEqual:@"39.1.0"],
               @"A target-version host keeps account requests untouched");
 }
 
