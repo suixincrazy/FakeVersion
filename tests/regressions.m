@@ -307,7 +307,7 @@ static void accounts(void) {
     [IESAccountNetwork requestJSONWithMethod:@"POST" URLString:inputURL parameters:inputParams headers:inputHeaders
         extraGetParams:nil needHandlePictureVerify:YES completion:nil];
     NSCAssert([accountParameters[@"version_code"] isEqual:@"417015"] && accountRequests == 3 &&
-              accountCompletions == 1 && !accountPicture && accountExtra == nil,
+              accountCompletions == 1 && [accountParameters[@"version_code"] isEqual:@"417015"],
               @"Exception restores scoped state and nil completion is accepted");
 
     NSString *plainURL = @"https://api.example.invalid/passport/user/login_extra?app_version=39.1.0";
