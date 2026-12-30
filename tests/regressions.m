@@ -25,6 +25,25 @@
 }
 @end
 
+// The host's version check returns NSInteger, not an object.
+@interface AWEVersionUpdateNetworkModule : NSObject
+- (NSInteger)checkNewVersionResult;
+@end
+@implementation AWEVersionUpdateNetworkModule
+- (NSInteger)checkNewVersionResult { return 1; }
+@end
+
+@interface AWEAccountForceUpgradeManager : NSObject
++ (BOOL)shouldShowUpgradeAPPPanel;
+- (void)showUpgradeAPPPanelWithMessage:(NSString *)message completion:(void (^)(NSInteger))completion;
+@end
+@implementation AWEAccountForceUpgradeManager
++ (BOOL)shouldShowUpgradeAPPPanel { return YES; }
+- (void)showUpgradeAPPPanelWithMessage:(NSString *)message completion:(void (^)(NSInteger))completion {
+    if (completion) completion(message.length);
+}
+@end
+
 @interface AWEMRLaunchForceUpdateManager : NSObject
 + (id)needBlockLaunch;
 + (id)judgeResultWithNeedBlock:(BOOL)needBlock reason:(id)reason;
@@ -93,6 +112,16 @@ static void runtime(void) {
     __block NSInteger answer = -1;
     [alert prepareWithContext:nil onCompletion:^(BOOL available) { answer = available; }];
     NSCAssert(![alert canShow] && answer == 0, @"Suppress prompt and complete with false");
+    NSInteger result = [[AWEVersionUpdateNetworkModule new] checkNewVersionResult];
+    __block NSInteger accountResult = -1;
+    __block NSUInteger calls = 0;
+    NSString *message = @"Account notice";
+    [[AWEAccountForceUpgradeManager new] showUpgradeAPPPanelWithMessage:message
+        completion:^(NSInteger value) { ++calls; accountResult = value; }];
+    BOOL visible = [AWEAccountForceUpgradeManager shouldShowUpgradeAPPPanel];
+    NSCAssert(result == 0 && visible && calls == 1 && accountResult == (NSInteger)message.length,
+              @"Unexpected update state: result=%ld accountVisible=%d callbacks=%lu callbackValue=%ld",
+              (long)result, visible, (unsigned long)calls, (long)accountResult);
     NSCAssert([[AWEMRLaunchForceUpdateManager needBlockLaunch] isEqual:(@[@NO, [NSNull null]])],
               @"Return the host's nonblocking decision");
 }
