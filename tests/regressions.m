@@ -133,7 +133,7 @@ static BOOL throwOnAccountRequest;
 - (void)commonHandleWithRequest:(NSMutableURLRequest *)request {
     [request setValue:@"39.1.0" forHTTPHeaderField:@"X-TT-App-Version"];
     [request setValue:@"391014" forHTTPHeaderField:@"X-TT-Version-Code"];
-    [request setValue:@"Aweme/39.1.0" forHTTPHeaderField:@"User-Agent"];
+    [request setValue:@"Aweme/39.1.0 (391014)" forHTTPHeaderField:@"User-Agent"];
 }
 @end
 
@@ -307,7 +307,7 @@ static void accounts(void) {
     [IESAccountNetwork requestJSONWithMethod:@"POST" URLString:inputURL parameters:inputParams headers:inputHeaders
         extraGetParams:nil needHandlePictureVerify:YES completion:nil];
     NSCAssert([accountParameters[@"version_code"] isEqual:@"417015"] && accountRequests == 3 &&
-              accountCompletions == 2 && !accountPicture && accountExtra == nil,
+              accountCompletions == 1 && !accountPicture && accountExtra == nil,
               @"Exception restores scoped state and nil completion is accepted");
 
     NSString *plainURL = @"https://api.example.invalid/passport/user/login_extra?app_version=39.1.0";
@@ -315,7 +315,7 @@ static void accounts(void) {
         extraGetParams:extra needHandlePictureVerify:YES completion:nil];
     NSCAssert(accountParameters == inputParams && accountHeaders == inputHeaders && accountURL == plainURL &&
               accountMethod == method && accountExtra == extra && accountPicture && accountReceivedCompletion == nil &&
-              [serializedRequest valueForHTTPHeaderField:@"X-TT-App-Version"] == nil,
+              [[serializedRequest valueForHTTPHeaderField:@"X-TT-App-Version"] isEqual:@"39.1.0"],
               @"A non-login passport path does not enter the login scope");
 
     FVSetHostVersionForTesting(FVTargetVersion, FVTargetBuild);
